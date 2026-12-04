@@ -189,12 +189,12 @@ function haptic(kind) {
 /* ---------- copy ---------- */
 const JK = 'Джокеры работают: ×2 удваивает очки за вопрос, кража забирает у соперника 2 очка, если ты прав, а он нет. Включать до ответа.';
 const ROUNDS = {
-  1: { t: 'Кто это написал?', s: 'p25', jk: true, how: ['Показываем настоящее сообщение из вашего чата. Кто его написал — скрыто.', 'Каждый в своей полосе тайно жмёт «Арсений» или «Катя».', 'Когда ответили оба — открываем автора и дату.', 'Угадал — +1 очко. Не угадал — 0.'] },
+  1: { t: 'Кто это написал?', s: 'p25', jk: true, how: ['Показываем настоящее сообщение из вашего чата. Кто его написал — скрыто.', 'Каждый в своей полосе тайно жмёт «Арсений» или «Катя».', 'Осторожно: в каждой игре есть ловушки — сообщения, где один пишет словечками другого.', 'Когда ответили оба — открываем автора и дату. Угадал — +1 очко.'] },
   2: { t: 'Фирменные словечки', s: 'p06', jk: true, how: ['Показываем словечко из чата (например, «скок») или вопрос про то, кто как пишет.', 'Выбираешь, кто так пишет, — или правильный вариант из списка.', 'После ответа покажем, сколько раз это написал каждый.', 'Угадал — +1 очко.'] },
   3: { t: 'Что ответил?', s: 'p11', jk: true, how: ['Показываем настоящее сообщение одного из вас.', 'Ниже три варианта ответа второго. Настоящий только один, два других придумали мы.', 'Жмёшь номер варианта: 1, 2 или 3.', 'Угадал — +2 очка.'] },
   4: { t: 'Машина времени', s: 'p28', jk: true, how: ['Показываем сообщение и кто его написал. Дата скрыта.', 'Двигаешь ползунок к месяцу, когда это было (от сентября 2025 до декабря 2026), и жмёшь «Зафиксировать».', 'Точно в месяц — 3 очка. Ошибся на месяц — 2. На два — 1. Дальше — 0.'] },
   5: { t: 'Синхрон', s: 'p02', jk: false, how: ['Вопрос «кто из вас…», например «кто дольше собирается».', 'Правильного ответа нет: каждый отвечает честно, как думает.', 'Ответили одинаково — оба получаете +1. По-разному — по нулям, можно спорить.', 'Джокеры в этом раунде не работают.'] },
-  6: { t: 'Битва цифр', s: 'p20', jk: true, how: ['Вопросы про цифры из вашего чата.', 'Где нужно число — вписываешь его и жмёшь «Зафиксировать». Кто ближе к правде — 2 очка, если одинаково близко — по 1. Попал точно — ещё +1.', 'Где вопрос «кто чаще» — выбираешь человека. Угадал — +1.'] },
+  6: { t: 'Битва цифр', s: 'p20', jk: true, how: ['Вопросы про цифры из вашего чата, три вида.', 'Число: вписываешь и жмёшь «Зафиксировать». Кто ближе к правде — 2 очка, если одинаково близко — по 1. Попал точно — ещё +1.', 'Правда или ложь: утверждение про ваш чат, жмёшь «Правда» или «Ложь». Осторожно, часть из них — ловушки. Угадал — +1.', '«Кто чаще»: выбираешь человека. Угадал — +1.'] },
   7: { t: 'Правда или бот', s: 'p10', jk: true, how: ['Показываем настоящее сообщение и два ответа на него: A и B.', 'Один ответ написал живой человек. Второй — ваш бот-клон, который учился на вашей переписке, на это же сообщение.', 'Выбираешь, где настоящий. Угадал — +2 очка.'] },
   8: { t: 'Ва-банк', s: 'p15', jk: false, how: ['Сначала каждый тайно ставит любую часть своих очков: ползунок или кнопки «0» и «Всё!».', 'Потом один последний вопрос с четырьмя вариантами.', 'Угадал — ставка прибавляется к очкам. Не угадал — вычитается.', 'Джокеры здесь не работают. Именно тут всё и решается.'] },
 };
@@ -223,7 +223,8 @@ function buildPlan() {
   const R = (r) => plan.push({ k: 'round', r });
   const F = () => plan.push({ k: 'fact', text: facts.shift(), s: pick(['p23', 'p22', 'p18', 'p27', 'p04']) });
   R(1);
-  const wa = shuffle(D.who.filter(q => q.a === 'A')).slice(0, 3), wk = shuffle(D.who.filter(q => q.a === 'K')).slice(0, 3);
+  const tA = shuffle(D.who.filter(q => q.trap && q.a === 'A'))[0], tK = shuffle(D.who.filter(q => q.trap && q.a === 'K'))[0];
+  const wa = [tA].concat(shuffle(D.who.filter(q => q.a === 'A' && q !== tA)).slice(0, 2)), wk = [tK].concat(shuffle(D.who.filter(q => q.a === 'K' && q !== tK)).slice(0, 2));
   shuffle(wa.concat(wk)).forEach(q => plan.push({ k: 'who', r: 1, q }));
   F(); R(2);
   shuffle(shuffle(D.words.filter(w => w.type === 'who')).slice(0, 3).concat(shuffle(D.words.filter(w => w.type === 'pick')).slice(0, 2)))
@@ -235,8 +236,8 @@ function buildPlan() {
   R(5);
   shuffle(D.sync).slice(0, 4).forEach(q => plan.push({ k: 'sync', r: 5, q }));
   F(); R(6);
-  const nums = shuffle(D.stats.filter(s => s.type === 'num')).slice(0, 3), whos = shuffle(D.stats.filter(s => s.type === 'who')).slice(0, 2);
-  [nums[0], whos[0], nums[1], whos[1], nums[2]].forEach(q => plan.push({ k: 'stat', r: 6, q }));
+  const nums = shuffle(D.stats.filter(s => s.type === 'num')).slice(0, 2), whos = shuffle(D.stats.filter(s => s.type === 'who')).slice(0, 1), tfs = shuffle(D.stats.filter(s => s.type === 'tf')).slice(0, 3);
+  [nums[0], tfs[0], whos[0], tfs[1], nums[1], tfs[2]].forEach(q => plan.push({ k: 'stat', r: 6, q }));
   R(7);
   const ba = shuffle(D.bot.filter(q => q.a === 'A')).slice(0, 3), bk = shuffle(D.bot.filter(q => q.a === 'K')).slice(0, 2);
   shuffle(ba.concat(bk)).forEach(q => plan.push({ k: 'bot', r: 7, q, flip: Math.random() < .5 }));
@@ -291,6 +292,7 @@ function reveal(st) {
   if (st.k === 'when') each(p => { const d = Math.abs(a[p] - q.m); pts[p] = d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0; ok[p] = pts[p] > 0; txt[p] = MONTHS[a[p]]; note[p] = d === 0 ? 'в точку' : d <= 2 ? 'рядом' : 'мимо'; });
   if (st.k === 'stat') {
     if (q.type === 'who') each(p => { ok[p] = a[p] === q.ans; pts[p] = ok[p] ? 1 : 0; });
+    else if (q.type === 'tf') each(p => { ok[p] = a[p] === (q.ans ? 'T' : 'F'); pts[p] = ok[p] ? 1 : 0; txt[p] = a[p] === 'T' ? 'правда' : 'ложь'; });
     else {
       const dA = Math.abs(a.A - q.ans), dK = Math.abs(a.K - q.ans);
       if (dA < dK) pts.A = 2; else if (dK < dA) pts.K = 2; else { pts.A = 1; pts.K = 1; }
@@ -453,7 +455,8 @@ function qHTML(st) {
     case 'sync': return `<div class="card tape tilt-r" style="text-align:center;margin-top:8px"><div class="mut small">кто из вас…</div><h2 style="font-size:26px;margin-top:6px">${esc(q)}</h2></div>`;
     case 'stat': return `<div class="card tape tilt-l" style="margin-top:8px"><h2 style="font-size:22px;line-height:1.25">${esc(q.q)}</h2>${q.hint ? `<div class="mut small" style="margin-top:6px">${esc(q.hint)}</div>` : ''}
       ${R && q.type === 'num' ? `<div style="text-align:center;margin-top:10px" class="pop"><div class="mut small">правильный ответ</div><div class="big-num" id="cnt">0</div></div>` : ''}
-      ${R && q.type === 'who' ? `<div class="answer pop" style="margin-top:10px">Ответ: <span class="${q.ans}">${nm(q.ans)}</span></div>` : ''}</div>`;
+      ${R && q.type === 'who' ? `<div class="answer pop" style="margin-top:10px">Ответ: <span class="${q.ans}">${nm(q.ans)}</span></div>` : ''}
+      ${R && q.type === 'tf' ? `<div class="answer pop" style="margin-top:10px">Ответ: ${q.ans ? 'правда' : 'ложь'}</div>` : ''}</div>`;
     case 'bot': {
       const opts = st.flip ? [['A', q.fake, 0], ['B', q.real, 1]] : [['A', q.real, 1], ['B', q.fake, 0]];
       return `<div class="who-line">${nm(q.pa)} пишет:</div>` + q.ctx.map(c => `<div class="bub ctx ${q.pa}">${esc(c)}</div>`).join('') + `<div class="bub ${q.pa}">${esc(q.p)}<span class="t">${R ? esc(q.d) : ''}</span></div>
@@ -476,7 +479,8 @@ function inputHTML(st, p) {
     case 'word': return q.type === 'who' ? AK : N(3);
     case 'reply': return N(3);
     case 'final': return N(4);
-    case 'stat': return q.type === 'who' ? AK : `<input class="num" inputmode="numeric" placeholder="твоё число" id="in-${p}"><div class="mini"><button class="opt" data-act="num" data-p="${p}">Зафиксировать</button></div>`;
+    case 'stat': if (q.type === 'tf') return `<div class="opts"><button class="opt" data-act="ans" data-p="${p}" data-v="T">Правда</button><button class="opt" data-act="ans" data-p="${p}" data-v="F">Ложь</button></div>`;
+      return q.type === 'who' ? AK : `<input class="num" inputmode="numeric" placeholder="твоё число" id="in-${p}"><div class="mini"><button class="opt" data-act="num" data-p="${p}">Зафиксировать</button></div>`;
     case 'bot': return `<div class="opts"><button class="opt" data-act="ans" data-p="${p}" data-v="A">A</button><button class="opt" data-act="ans" data-p="${p}" data-v="B">B</button></div>`;
     case 'when': return `<div class="month" id="mv-${p}">${MONTHS[7]}</div><input type="range" min="0" max="15" value="7" id="rg-${p}" data-p="${p}"><div class="mini"><button class="opt" data-act="month" data-p="${p}">Зафиксировать</button></div>`;
     case 'wager': { const mx = S.score[p]; return mx <= 0 ? `<div class="wait">${stk('p29', 'xs')} очков нет — ставить нечего</div><div class="mini"><button class="opt" data-act="ans" data-p="${p}" data-v="0">Ну ладно</button></div>` :
