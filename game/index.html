@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Чат-баттл</title>
+<meta name="theme-color" content="#FBF4EA">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;800;900&family=Rubik:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FBF4EA; --paper2:#F4E9DA; --card:#FFFDF8; --ink:#3B2B2C; --mut:#8D7B74; --line:#E6D8C6;
+  --pink:#F4A6B7; --pinkD:#E0788F; --A:#4E86D6; --Ab:#DCE8F8; --K:#EE8746; --Kb:#FCE3D2;
+  --ok:#4E9E57; --okb:#DDF0D8; --bad:#D9534A; --badb:#F9DCD8; --tape:rgba(247,214,112,.78);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Nunito,system-ui,sans-serif;font-weight:700;overflow-x:hidden}
+body{background-color:var(--paper);background-image:radial-gradient(rgba(59,43,44,.13) 1px,transparent 1.3px);background-size:22px 22px}
+#app{max-width:480px;margin:0 auto;min-height:100vh;padding:14px 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+h1,h2,h3{font-family:Rubik,Nunito,system-ui,sans-serif;font-weight:800;margin:0;letter-spacing:-.01em;line-height:1.1}
+.hand{font-family:Caveat,Nunito,cursive;font-weight:700}
+.screen{flex:1;display:flex;flex-direction:column;gap:14px;animation:in .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.center{justify-content:center;text-align:center;align-items:center}
+.mut{color:var(--mut)} .small{font-size:13px}
+.card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:16px;box-shadow:4px 4px 0 var(--ink)}
+.card.tape:before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:22px;transform:translateX(-50%) rotate(-3deg);background:var(--tape);border-radius:3px;opacity:.95}
+.tilt-l{transform:rotate(-.7deg)} .tilt-r{transform:rotate(.6deg)}
+.btn{appearance:none;font:900 17px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--pink);border:2px solid var(--ink);border-radius:16px;padding:15px 18px;box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .08s, box-shadow .08s;width:100%}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.ghost{background:var(--card)}
+.btn.blue{background:var(--Ab)} .btn.orange{background:var(--Kb)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:6px}
+.stk{display:block;width:118px;height:auto;margin:0 auto;pointer-events:none}
+.stk.big{width:170px} .stk.sm{width:86px;margin:0} .stk.xs{width:52px;margin:0}
+.title-xl{font-size:clamp(34px,10vw,46px)}
+.uline{background:linear-gradient(transparent 62%,rgba(244,166,183,.75) 62%,rgba(244,166,183,.75) 92%,transparent 92%);padding:0 4px}
+/* top bar */
+.top{display:flex;align-items:stretch;gap:8px}
+.chip{flex:1;display:flex;align-items:center;gap:9px;padding:8px 10px;background:var(--card);border:2px solid var(--ink);border-radius:14px;box-shadow:2px 2px 0 var(--ink);position:relative}
+.chip .av{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:800 13px Rubik,sans-serif}
+.chip.A .av{background:var(--Ab);color:var(--A)} .chip.K .av{background:var(--Kb);color:var(--K)}
+.chip .nm{font-size:11px;color:var(--mut);line-height:1;font-weight:800}
+.chip .sc{font:800 21px Rubik,sans-serif;line-height:1.05}
+.chip.K{flex-direction:row-reverse;text-align:right}
+.chip .me{position:absolute;top:-9px;font:700 15px Caveat,cursive;background:var(--tape);padding:0 6px;border-radius:3px}
+.chip.A .me{left:10px} .chip.K .me{right:10px}
+.chip .on{position:absolute;bottom:5px;width:7px;height:7px;border-radius:50%;background:#bbb}
+.chip.A .on{left:35px} .chip.K .on{right:35px}
+.chip .on.live{background:var(--ok)}
+.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.3)}}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+.snd{border:2px solid var(--ink);background:var(--card);border-radius:10px;padding:1px 7px;font-size:13px;margin-left:8px;cursor:pointer;color:var(--ink)}
+.prog{height:8px;border:2px solid var(--ink);border-radius:9px;background:var(--card);overflow:hidden}
+.prog i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--pink),var(--pink) 6px,var(--pinkD) 6px,var(--pinkD) 12px);transition:width .5s}
+/* chat bubbles */
+.who-line{font:700 22px Caveat,cursive;color:var(--mut);margin:-4px 0 -6px 4px}
+.bub{align-self:flex-start;max-width:92%;background:#fff;border:2px solid var(--ink);padding:12px 15px 22px;border-radius:20px 20px 20px 5px;font-size:20px;line-height:1.32;position:relative;box-shadow:3px 3px 0 var(--ink);font-weight:700;word-break:break-word}
+.bub.A{background:var(--Ab)} .bub.K{background:var(--Kb)}
+.bub.right{align-self:flex-end;border-radius:20px 20px 5px 20px}
+.bub .t{position:absolute;right:12px;bottom:5px;font-size:11px;color:var(--mut);font-weight:800}
+.bub.ctx{font-size:16px;padding:8px 12px;box-shadow:none;opacity:.75;border-width:1.5px}
+.chat{display:flex;flex-direction:column;gap:9px}
+/* options shown in question */
+.optcard{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:12px 14px;font-size:17px;line-height:1.3;box-shadow:2px 2px 0 var(--ink);transition:all .3s}
+.optcard .n{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--ink);display:grid;place-items:center;font:800 13px Rubik,sans-serif;background:var(--paper2)}
+.optcard.good{background:var(--okb);border-color:var(--ok);box-shadow:2px 2px 0 var(--ok)}
+.optcard.fade{opacity:.45}
+.optcard .tag{margin-left:auto;font:700 18px Caveat,cursive;white-space:nowrap}
+/* player rows */
+.row{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:12px;box-shadow:3px 3px 0 var(--ink)}
+.row.A{border-left:8px solid var(--A)} .row.K{border-left:8px solid var(--K)}
+.rh{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:900}
+.rh .nm.A{color:var(--A)} .rh .nm.K{color:var(--K)}
+.rh .st{font:700 18px Caveat,cursive;color:var(--mut)}
+.jk{margin-left:auto;display:flex;gap:6px}
+.jb{border:2px solid var(--ink);background:var(--paper);border-radius:10px;padding:3px 8px;font:900 12px Nunito,sans-serif;color:var(--ink);cursor:pointer}
+.jb.on{background:#FFE07A;transform:rotate(-3deg);box-shadow:2px 2px 0 var(--ink)}
+.jb[disabled]{opacity:.3;pointer-events:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts.three{grid-template-columns:1fr 1fr 1fr} .opts.four{grid-template-columns:1fr 1fr 1fr 1fr} .opts.col{grid-template-columns:1fr}
+.opt{border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:13px;padding:13px 8px;font:900 16px Nunito,sans-serif;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:transform .08s}
+.opt:active{transform:translate(2px,2px);box-shadow:none}
+.opt.A{background:var(--Ab)} .opt.K{background:var(--Kb)}
+.locked{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;border-radius:12px;background:var(--paper2);font:700 21px Caveat,cursive}
+.wait{display:flex;align-items:center;gap:10px;font:700 20px Caveat,cursive;color:var(--mut);padding:2px}
+.res{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px}
+.res .mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ink);font-size:14px;flex:none}
+.res.ok .mk{background:var(--okb);color:var(--ok)} .res.bad .mk{background:var(--badb);color:var(--bad)}
+.res .pts{margin-left:auto;font:800 18px Rubik,sans-serif}
+.res.ok .pts{color:var(--ok)} .res.bad .pts{color:var(--bad)}
+.res .note{display:block;font:700 17px Caveat,cursive;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--pinkD);height:30px}
+.month{font:800 22px Rubik,sans-serif;text-align:center}
+.num{width:100%;padding:12px;border:2px solid var(--ink);border-radius:13px;background:#fff;color:var(--ink);font:800 22px Rubik,sans-serif;text-align:center;outline:none}
+.mini{display:flex;gap:8px;margin-top:8px}
+.mini .opt{flex:1}
+/* host */
+.host{display:flex;gap:10px;align-items:flex-end}
+.host .say{flex:1;background:#fff;border:2px solid var(--ink);border-radius:18px 18px 18px 4px;padding:10px 14px;font:700 22px/1.15 Caveat,cursive;box-shadow:3px 3px 0 var(--ink)}
+.answer{font-weight:900;font-size:17px}
+.answer .A{color:var(--A)} .answer .K{color:var(--K)}
+.pop{animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:28px 1fr 46px;gap:8px;align-items:center;font-weight:900}
+.bar .tr{height:20px;border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}
+.bar .tr i{display:block;height:100%;transition:width 1s}
+.bar.A .tr i{background:var(--A)} .bar.K .tr i{background:var(--K)}
+.big-num{font:800 44px Rubik,sans-serif;line-height:1}
+.pin{display:flex;gap:7px;justify-content:center}
+.pin input{width:44px;height:56px;border:2px solid var(--ink);border-radius:13px;background:#fff;color:var(--ink);font:800 24px Rubik,sans-serif;text-align:center;outline:none;box-shadow:2px 2px 0 var(--ink)}
+.pin input:focus{background:#FFF3C4}
+.code{font:800 56px Rubik,sans-serif;letter-spacing:.18em;background:#fff;border:2px dashed var(--ink);border-radius:18px;padding:6px 18px}
+.shake{animation:shake .4s} @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.rules{margin:0;padding-left:20px;text-align:left} .rules li{margin:7px 0;line-height:1.35}
+.title-row{display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px solid var(--ink);border-radius:14px;background:#fff}
+.title-row b{display:block} .title-row span{font:700 17px Caveat,cursive;color:var(--mut)}
+.title-row .stk{width:54px;margin:0}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{display:flex;gap:12px;align-items:center;text-align:left;cursor:pointer}
+.mode .stk{width:74px;margin:0;flex:none}
+.err{color:var(--bad);font-weight:800;min-height:20px;font-size:14px}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+.link{background:none;border:0;color:var(--mut);font:800 13px Nunito,sans-serif;text-decoration:underline;cursor:pointer;padding:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="fx"></canvas>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const tg = window.Telegram && window.Telegram.WebApp;
+try { tg.ready(); tg.expand(); tg.setHeaderColor('#FBF4EA'); tg.setBackgroundColor('#FBF4EA'); } catch (e) {}
+const app = document.getElementById('app');
+const P = { A: { n: 'Арсений', g: 'm', dat: 'Арсению', gen: 'Арсения' }, K: { n: 'Катя', g: 'f', dat: 'Кате', gen: 'Кати' } };
+const O = p => p === 'A' ? 'K' : 'A';
+const G = (p, m, f) => P[p].g === 'm' ? m : f;
+const nm = p => P[p].n;
+const MONTHS = ['сен 25','окт 25','ноя 25','дек 25','янв 26','фев 26','мар 26','апр 26','май 26','июн 26','июл 26','авг 26','сен 26','окт 26','ноя 26','дек 26'];
+const STK = 'p01 p02 p03 p04 p06 p07 p08 p09 p10 p11 p12 p13 p14 p15 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30'.split(' ');
+const SB = 'https://cdn.jsdelivr.net/gh/Arist444/-11@db7fe56b7c49bd119990b7b8a83df3184aab88ee/s/';
+const stk = (id, c = '') => `<img class="stk ${c}" src="${SB}${id}.webp" alt="" onerror="this.style.visibility='hidden'">`;
+let D = null, S = null, me = null, NET = null;
+
+/* ---------- utils ---------- */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = n => Number(n).toLocaleString('ru-RU');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+
+/* ---------- sound & haptics ---------- */
+let soundOn = true, ac = null;
+try { soundOn = localStorage.getItem('snd') !== '0'; } catch (e) {}
+const sndIcon = () => soundOn ? '🔊' : '🔈';
+function tone(f, d = .12, type = 'sine', v = .07, delay = 0) {
+  if (!soundOn) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), gn = ac.createGain(), t = ac.currentTime + delay;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    gn.gain.setValueAtTime(v, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(gn).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const sfx = {
+  tap: () => tone(520, .06, 'triangle', .05),
+  lock: () => { tone(660, .07, 'triangle', .06); tone(880, .08, 'triangle', .05, .06); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .18, 'triangle', .07, i * .09)),
+  lose: () => { tone(300, .2, 'sawtooth', .035); tone(220, .3, 'sawtooth', .035, .15); },
+  drum: () => [0, .1, .2, .3, .4, .5].forEach((d, i) => tone(120 + i * 30, .07, 'square', .03, d)),
+  oink: () => { tone(260, .09, 'square', .04); tone(200, .12, 'square', .04, .1); },
+};
+function haptic(kind) {
+  try {
+    if (tg && tg.HapticFeedback) {
+      if (kind === 'ok' || kind === 'bad') tg.HapticFeedback.notificationOccurred(kind === 'ok' ? 'success' : 'error');
+      else tg.HapticFeedback.impactOccurred('light');
+    } else if (navigator.vibrate) navigator.vibrate(kind === 'bad' ? [40, 40, 40] : 15);
+  } catch (e) {}
+}
+
+/* ---------- copy ---------- */
+const ROUNDS = {
+  1: { t: 'Кто это написал?', d: 'Настоящие сообщения из вашего чата. Каждый тайно выбирает автора.', pts: '+1 за правильный ответ', s: 'p25' },
+  2: { t: 'Фирменные словечки', d: 'У каждого из вас есть свои слова, опечатки и привычки. Угадайте, чьи они.', pts: '+1 за правильный ответ', s: 'p06' },
+  3: { t: 'Что ответил?', d: 'Настоящее сообщение — и три варианта ответа. Настоящий только один.', pts: '+2 за правильный ответ', s: 'p11' },
+  4: { t: 'Машина времени', d: 'Когда это было написано? Двигайте ползунок к месяцу.', pts: 'точно — 3, мимо на месяц — 2, на два — 1', s: 'p28' },
+  5: { t: 'Синхрон', d: 'Тут нет правильных ответов. Оба отвечаете на вопрос «кто из вас…». Совпали — каждому +1. Не совпали — разбирайтесь.', pts: '+1 каждому за совпадение', s: 'p02' },
+  6: { t: 'Битва цифр', d: 'Цифры из вашего чата. Кто ближе к правде — тот и молодец.', pts: 'ближе — 2, точно в цифру — ещё +1', s: 'p20' },
+  7: { t: 'Правда или бот', d: 'Ваши боты-клоны ответили на настоящие сообщения. Один ответ настоящий, второй — бот. Найдите живого человека.', pts: '+2 за правильный ответ', s: 'p10' },
+  8: { t: 'Ва-банк', d: 'Последний вопрос. Каждый тайно ставит сколько угодно своих очков. Угадал — получаешь ставку сверху. Не угадал — она сгорает.', pts: 'всё решается здесь', s: 'p15' },
+};
+const BOTH = [['Оба правы. Скучно, но уважаемо.', 'p30'], ['Синхронно. Вы точно не один человек с двумя телефонами?', 'p02'], ['Два гения на один чат. Статистически маловероятно, но вот.', 'p15'], ['Слишком легко. Следующий будет больнее, обещаю.', 'p25'], ['Оба угадали. Чат гордится вами. Немного.', 'p04'], ['Оба правы. Арсений бы сказал «ебать», Катя — «ахуеть». Скажем хором.', 'p30']];
+const NONE = [['Оба мимо. 110 тысяч сообщений — и ни одного прочитанного.', 'p07'], ['Ноль на двоих. В каком-то смысле это даже красиво.', 'p29'], ['Вы вообще в этом чате сидели или за вас кто-то писал?', 'p09'], ['Мимо оба. Записываю в вашу общую кредитную историю.', 'p21'], ['Оба промахнулись. Свинка в шоке, свинка легла.', 'p14'], ['Мимо оба. Тут даже «хз» не спасёт.', 'p26']];
+const ONE = [
+  (w, l) => [`${nm(w)} забирает очки. ${nm(l)}, ты это вообще ${G(l, 'читал', 'читала')}?`, 'p03'],
+  (w, l) => [`Плюс ${P[w].dat}. ${nm(l)}, этот ответ выбьют на твоём надгробии.`, 'p11'],
+  (w, l) => [`${nm(w)} — детектив. ${nm(l)} — свидетель, который ничего не видел.`, 'p08'],
+  (w, l) => [`${nm(l)} ${G(l, 'промахнулся', 'промахнулась')}. ${nm(w)} делает вид, что не злорадствует. Плохо делает.`, 'p03'],
+  (w, l) => [`${nm(l)}, 441 день переписки — и вот это?`, 'p12'],
+  (w, l) => [`Очки уходят ${P[w].dat}. ${nm(l)}, это будет использовано против тебя в следующем споре.`, 'p24'],
+  (w, l) => [`${nm(l)}: «${l === 'A' ? 'кого' : 'всмысле'}». ${nm(w)}: +очки. Вопросов больше нет.`, 'p03'],
+  (w, l) => [`${nm(w)} ${G(w, 'угадал', 'угадала')}. ${nm(l)}, ${l === 'A' ? 'это не «по факту», это мимо' : 'это не «очент» хорошо'}.`, 'p11'],
+];
+const lineFor = (okA, okK) => okA && okK ? pick(BOTH) : !okA && !okK ? pick(NONE) : pick(ONE)(okA ? 'A' : 'K', okA ? 'K' : 'A');
+
+/* ---------- plan ---------- */
+const QK = ['who', 'word', 'reply', 'when', 'sync', 'stat', 'bot', 'wager', 'final'];
+const isQ = st => QK.includes(st.k);
+const counts = st => st.k !== 'wager';
+const jokerOK = st => ['who', 'word', 'reply', 'when', 'stat', 'bot'].includes(st.k);
+function buildPlan() {
+  const plan = [{ k: 'rules' }];
+  const facts = shuffle(D.facts);
+  const R = (r) => plan.push({ k: 'round', r });
+  const F = () => plan.push({ k: 'fact', text: facts.shift(), s: pick(['p23', 'p22', 'p18', 'p27', 'p04']) });
+  R(1);
+  const wa = shuffle(D.who.filter(q => q.a === 'A')).slice(0, 3), wk = shuffle(D.who.filter(q => q.a === 'K')).slice(0, 3);
+  shuffle(wa.concat(wk)).forEach(q => plan.push({ k: 'who', r: 1, q }));
+  F(); R(2);
+  shuffle(shuffle(D.words.filter(w => w.type === 'who')).slice(0, 3).concat(shuffle(D.words.filter(w => w.type === 'pick')).slice(0, 2)))
+    .forEach(q => plan.push({ k: 'word', r: 2, q, order: q.type === 'pick' ? shuffle([0, 1, 2]) : null }));
+  F(); R(3);
+  shuffle(D.reply).slice(0, 5).forEach(q => plan.push({ k: 'reply', r: 3, q, order: shuffle([0, 1, 2]) }));
+  F(); R(4);
+  shuffle(D.when).slice(0, 4).forEach(q => plan.push({ k: 'when', r: 4, q }));
+  R(5);
+  shuffle(D.sync).slice(0, 4).forEach(q => plan.push({ k: 'sync', r: 5, q }));
+  F(); R(6);
+  const nums = shuffle(D.stats.filter(s => s.type === 'num')).slice(0, 3), whos = shuffle(D.stats.filter(s => s.type === 'who')).slice(0, 2);
+  [nums[0], whos[0], nums[1], whos[1], nums[2]].forEach(q => plan.push({ k: 'stat', r: 6, q }));
+  R(7);
+  const ba = shuffle(D.bot.filter(q => q.a === 'A')).slice(0, 3), bk = shuffle(D.bot.filter(q => q.a === 'K')).slice(0, 2);
+  shuffle(ba.concat(bk)).forEach(q => plan.push({ k: 'bot', r: 7, q, flip: Math.random() < .5 }));
+  R(8);
+  plan.push({ k: 'wager', r: 8 });
+  plan.push({ k: 'final', r: 8, q: D.final, order: shuffle([0, 1, 2, 3]) });
+  plan.push({ k: 'end' });
+  return plan;
+}
+function newState(hostWho) {
+  const by = {}; for (let r = 1; r <= 8; r++) by[r] = { A: 0, K: 0 };
+  return { v: 1, hostWho: hostWho || null, plan: buildPlan(), i: 0, score: { A: 0, K: 0 }, by, ans: {}, armed: { A: null, K: null },
+    jk: { A: { x2: 2, steal: 1 }, K: { x2: 2, steal: 1 } }, rev: false, res: null, wager: null, sync: 0, ts: Date.now() };
+}
+const total = () => S.plan.filter(x => isQ(x) && counts(x)).length;
+const doneN = () => S.plan.slice(0, S.i + 1).filter(x => isQ(x) && counts(x)).length;
+
+/* ---------- game logic (runs on host / local) ---------- */
+function apply(x) {
+  const st = S.plan[S.i];
+  if (x.t === 'next') {
+    if (x.i !== S.i) return;
+    if (isQ(st) && !S.rev) return;
+    if (st.k === 'end') return;
+    S.i++; S.ans = {}; S.armed = { A: null, K: null }; S.rev = false; S.res = null;
+  } else if (x.t === 'arm') {
+    if (x.i !== S.i || S.rev || S.ans[x.p] !== undefined || !jokerOK(st)) return;
+    if (!x.on) { if (S.armed[x.p] === x.j) S.armed[x.p] = null; }
+    else if (S.jk[x.p][x.j] > 0) S.armed[x.p] = x.j;
+  } else if (x.t === 'ans') {
+    if (x.i !== S.i || S.rev || S.ans[x.p] !== undefined || !isQ(st)) return;
+    S.ans[x.p] = x.v;
+    if (S.ans.A !== undefined && S.ans.K !== undefined) reveal(st);
+  } else if (x.t === 'again') {
+    const hw = S.hostWho, v = S.v; S = newState(hw); S.v = v + 1; S.i = 1;
+  }
+  S.ts = Date.now();
+}
+function reveal(st) {
+  const a = S.ans, q = st.q, pts = { A: 0, K: 0 }, ok = { A: false, K: false }, txt = { A: '', K: '' }, note = { A: '', K: '' };
+  let line = null, s = null, extra = {};
+  const each = f => ['A', 'K'].forEach(f);
+  if (st.k === 'who' || (st.k === 'word' && q.type === 'who') || (st.k === 'stat' && q.type === 'who') || st.k === 'sync') {
+    each(p => { txt[p] = nm(a[p]); });
+  }
+  if (st.k === 'who') each(p => { ok[p] = a[p] === q.a; pts[p] = ok[p] ? 1 : 0; });
+  if (st.k === 'word') {
+    if (q.type === 'who') each(p => { ok[p] = a[p] === q.a; pts[p] = ok[p] ? 1 : 0; });
+    else each(p => { const v = st.order[a[p]]; ok[p] = v === q.ans; pts[p] = ok[p] ? 1 : 0; txt[p] = q.opts[v]; });
+  }
+  if (st.k === 'reply') each(p => { const v = st.order[a[p]]; ok[p] = v === 0; pts[p] = ok[p] ? 2 : 0; txt[p] = '«' + q.opts[v] + '»'; });
+  if (st.k === 'when') each(p => { const d = Math.abs(a[p] - q.m); pts[p] = d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0; ok[p] = pts[p] > 0; txt[p] = MONTHS[a[p]]; note[p] = d === 0 ? 'в точку' : d <= 2 ? 'рядом' : 'мимо'; });
+  if (st.k === 'stat') {
+    if (q.type === 'who') each(p => { ok[p] = a[p] === q.ans; pts[p] = ok[p] ? 1 : 0; });
+    else {
+      const dA = Math.abs(a.A - q.ans), dK = Math.abs(a.K - q.ans);
+      if (dA < dK) pts.A = 2; else if (dK < dA) pts.K = 2; else { pts.A = 1; pts.K = 1; }
+      if (dA === 0) pts.A += 1; if (dK === 0) pts.K += 1;
+      each(p => { ok[p] = pts[p] > 0; txt[p] = fmt(a[p]); const d = p === 'A' ? dA : dK; note[p] = d === 0 ? 'точно!' : pts[p] >= 2 ? 'ближе' : pts[p] === 1 ? 'одинаково' : 'дальше'; });
+    }
+  }
+  if (st.k === 'bot') { const realL = st.flip ? 'B' : 'A'; each(p => { ok[p] = a[p] === realL; pts[p] = ok[p] ? 2 : 0; txt[p] = ok[p] ? G(p, 'нашёл человека', 'нашла человека') : G(p, 'поверил боту', 'поверила боту'); }); }
+  if (st.k === 'sync') {
+    const m = a.A === a.K; each(p => { ok[p] = m; pts[p] = m ? 1 : 0; });
+    if (m) { S.sync++; line = pick([`Синхрон! Вы оба думаете, что это ${nm(a.A)}. ${nm(a.A)}, без обид.`, `Совпали. ${nm(a.A)}, оба голоса против тебя. Это демократия.`, `Одна волна. ${nm(a.A)}, ну ты сам${a.A === 'K' ? 'а' : ''} знаешь.`]); s = pick(['p02', 'p30', 'p15']); }
+    else { line = pick(['Мнения разошлись. Каждый думает, что это другой. Классика жанра.', 'Не совпали. У вас 30 секунд, чтобы доказать свою правоту. Время пошло.', 'Разошлись. Кто громче спорит — тот и прав, остальное неважно.']); s = pick(['p08', 'p12', 'p09']); }
+  }
+  if (st.k === 'wager') {
+    S.wager = { A: a.A, K: a.K }; each(p => { ok[p] = true; txt[p] = 'ставка сделана'; });
+    line = 'Ставки приняты. Обратной дороги нет.'; s = 'p20';
+  }
+  if (st.k === 'final') {
+    each(p => { const v = st.order[a[p]]; ok[p] = v === q.ans; const w = S.wager[p] || 0; pts[p] = ok[p] ? w : -w; txt[p] = q.opts[v]; note[p] = 'ставка ' + w; });
+  }
+  // jokers
+  const used = { A: null, K: null };
+  if (jokerOK(st)) {
+    each(p => { if (S.armed[p] === 'x2') { used[p] = 'x2'; S.jk[p].x2--; if (pts[p] > 0) { pts[p] *= 2; note[p] = (note[p] ? note[p] + ' · ' : '') + '×2 сработал'; } else note[p] = (note[p] ? note[p] + ' · ' : '') + '×2 сгорел'; } });
+    each(p => {
+      if (S.armed[p] === 'steal') {
+        used[p] = 'steal'; S.jk[p].steal--;
+        const o = O(p);
+        if (pts[p] > 0 && pts[o] <= 0) { const take = Math.min(2, S.score[o]); extra.steal = { p, take }; note[p] = (note[p] ? note[p] + ' · ' : '') + `украл${G(p, '', 'а')} ${take}`; }
+        else note[p] = (note[p] ? note[p] + ' · ' : '') + 'кража не удалась';
+      }
+    });
+  }
+  each(p => { S.score[p] = Math.max(0, S.score[p] + pts[p]); S.by[st.r][p] += pts[p]; });
+  if (extra.steal) { const { p, take } = extra.steal; S.score[O(p)] -= take; S.score[p] += take; S.by[st.r][p] += take; S.by[st.r][O(p)] -= take; }
+  if (!line) {
+    if (st.k === 'stat' && q.type === 'num') { line = q.fun; s = (a.A === q.ans || a.K === q.ans) ? 'p15' : 'p20'; }
+    else if (st.k === 'stat' || st.k === 'word') { const L = lineFor(ok.A, ok.K); line = (st.k === 'word' ? q.note : q.fun); s = L[1]; }
+    else if (st.k === 'bot') { const L = lineFor(ok.A, ok.K); line = (!ok.A && !ok.K ? 'Бот обыграл вас обоих. Скоро он будет переписываться вместо вас, а вы — читать. ' : '') + `Бот на это ответил: «${q.fake}». Живой человек — «${q.real}».`; s = L[1]; }
+    else if (st.k === 'final') { line = q.fun; s = 'p01'; }
+    else { const L = lineFor(ok.A, ok.K); line = L[0]; s = L[1]; }
+  }
+  if (extra.steal) { const { p, take } = extra.steal; line = `Кража! ${nm(p)} ${G(p, 'забрал', 'забрала')} у ${P[O(p)].gen} ${take} очк${take === 1 ? 'о' : 'а'}. ` + line; }
+  S.res = { pts, ok, txt, note, line, s, used };
+  S.rev = true;
+}
+
+/* ---------- networking ---------- */
+function dispatch(x) {
+  x.i = x.i === undefined ? S.i : x.i;
+  if (!NET || NET.host) { apply(x); push(); }
+  else { NET.pending.push(x); sendNet({ t: 'intent', x }); optimistic(x); render(); }
+}
+function optimistic(x) { // guest-side preview until host confirms
+  if (x.t === 'ans' && x.i === S.i && S.ans[x.p] === undefined) S.ans[x.p] = x.v;
+  if (x.t === 'arm' && x.i === S.i) S.armed[x.p] = x.on ? x.j : null;
+}
+function push() {
+  if (NET && NET.host) { sendNet({ t: 'state', S }); ls.set('cb_host', { code: NET.code, me, S }); }
+  if (!NET) ls.set('cb_local', { S });
+  render();
+}
+function sendNet(m) { try { NET && NET.ch && NET.ch.send({ type: 'broadcast', event: 'm', payload: m }); } catch (e) {} }
+function onNet(m) {
+  if (!m) return;
+  NET.seen = Date.now(); markOnline();
+  if (NET.host) {
+    if (m.t === 'hello') { const first = !NET.partner; NET.partner = true; if (S) { sendNet({ t: 'state', S }); render(); } else if (first && NET.onPartner) NET.onPartner(); }
+    else if (m.t === 'intent' && S) { apply(m.x); push(); }
+  } else {
+    if (m.t === 'state') {
+      S = m.S; me = O(S.hostWho);
+      NET.pending = NET.pending.filter(x => x.i === S.i && !((x.t === 'ans' && S.ans[x.p] !== undefined) || x.t === 'next' || x.t === 'arm'));
+      render();
+    } else if (m.t === 'ping') { if (!S) sendNet({ t: 'hello' }); }
+  }
+}
+async function connect(code, host) {
+  if (!window.supabase) throw new Error('nolib');
+  const sb = window.supabase.createClient(D.rt.url, D.rt.key, { realtime: { params: { eventsPerSecond: 20 } } });
+  const ch = sb.channel('chatbattle-' + code, { config: { broadcast: { self: false } } });
+  ch.on('broadcast', { event: 'm' }, ({ payload }) => onNet(payload));
+  NET = { sb, ch, code, host, pending: [], seen: 0, partner: false };
+  await new Promise((res, rej) => {
+    const to = setTimeout(() => rej(new Error('timeout')), 9000);
+    ch.subscribe(st => {
+      if (st === 'SUBSCRIBED') { clearTimeout(to); res(); }
+      else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(to); rej(new Error(st)); }
+    });
+  });
+  clearInterval(NET.timer);
+  NET.timer = setInterval(() => {
+    if (!NET) return;
+    if (NET.host) sendNet({ t: 'ping' }); else { sendNet({ t: 'hello' }); NET.pending.forEach(x => sendNet({ t: 'intent', x })); }
+    markOnline();
+  }, 3000);
+}
+function markOnline() {
+  const el = document.querySelector(`.chip.${me ? O(me) : 'X'} .on`);
+  if (el) el.classList.toggle('live', NET && Date.now() - NET.seen < 9000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !NET) return;
+  if (NET.host && S) sendNet({ t: 'state', S }); else sendNet({ t: 'hello' });
+});
+
+/* ---------- rendering ---------- */
+let rk = null, rrev = null, rowKeys = {};
+const canAct = p => !NET || p === me;
+function render(force) {
+  if (!S) return;
+  const st = S.plan[S.i];
+  if (force || rk !== S.i + ':' + S.v) { rk = S.i + ':' + S.v; rrev = null; rowKeys = {}; full(st); }
+  if (isQ(st)) {
+    if (rrev !== S.rev) { rrev = S.rev; const q = document.getElementById('q'); if (q) q.innerHTML = qHTML(st); afterHTML(st); if (S.rev) onReveal(st); }
+    rows(st);
+  }
+  scores();
+  markOnline();
+}
+function topBar(label) {
+  const chip = p => `<div class="chip ${p}">${me === p ? '<span class="me">это ты</span>' : ''}<div class="av">${p === 'A' ? 'А' : 'К'}</div><div><div class="nm">${nm(p)}</div><div class="sc" id="sc-${p}">${S.score[p]}</div></div>${NET && me !== p ? '<i class="on"></i>' : ''}</div>`;
+  return `<div class="top">${chip('A')}${chip('K')}</div>
+  <div class="meta"><span>${label}</span><span>${doneN()} / ${total()}<button class="snd" data-act="snd">${sndIcon()}</button></span></div>
+  <div class="prog"><i style="width:${doneN() / total() * 100}%"></i></div>`;
+}
+const lastScore = { A: null, K: null };
+function scores() {
+  ['A', 'K'].forEach(p => {
+    const el = document.getElementById('sc-' + p); if (!el) return;
+    if (String(S.score[p]) !== el.textContent) { el.textContent = S.score[p]; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  });
+}
+function full(st) {
+  const k = st.k;
+  if (k === 'rules') return showRules();
+  if (k === 'round') return showRound(st);
+  if (k === 'fact') return showFact(st);
+  if (k === 'end') return showEnd();
+  const order = me ? [me, O(me)] : ['A', 'K'];
+  const label = { who: 'Кто это написал?', word: 'Фирменные словечки', reply: 'Что ответил?', when: 'Машина времени', sync: 'Синхрон', stat: 'Битва цифр', bot: 'Правда или бот', wager: 'Ва-банк', final: 'Ва-банк' }[k];
+  app.innerHTML = `<div class="screen">${topBar(label)}
+    <div id="q" class="chat"></div>
+    ${order.map(p => `<div class="row ${p}" id="row-${p}"><div class="rh"><span class="nm ${p}">${nm(p)}</span><span class="st" id="st-${p}"></span><div class="jk" id="jk-${p}"></div></div><div id="rb-${p}"></div></div>`).join('')}
+    <div id="after" class="chat"></div></div>`;
+  window.scrollTo(0, 0);
+}
+/* ----- question area ----- */
+function qHTML(st) {
+  const q = st.q, R = S.rev;
+  switch (st.k) {
+    case 'who': return `<div class="who-line">сообщение из вашего чата:</div><div class="bub ${R ? q.a : ''}">${esc(q.t)}<span class="t">${R ? esc(q.d) : '??:??'}</span></div>`;
+    case 'word': if (q.type === 'who') return `<div class="card tape tilt-l" style="text-align:center;margin-top:8px"><div class="mut small">кто это пишет?</div><h2 style="font-size:40px;margin:6px 0">«${esc(q.w)}»</h2>
+        ${R ? `<div class="bars pop" style="margin-top:12px">${['A', 'K'].map(p => `<div class="bar ${p}"><span>${p === 'A' ? 'А' : 'К'}</span><div class="tr"><i style="width:${Math.max(2, q[p] / Math.max(q.A, q.K) * 100)}%"></i></div><span>${fmt(q[p])}</span></div>`).join('')}</div>` : ''}</div>`;
+      return `<div class="card tape tilt-l" style="margin-top:8px"><h2 style="font-size:22px">${esc(q.q)}</h2></div>` + st.order.map((v, i) => `<div class="optcard ${R ? (v === q.ans ? 'good' : 'fade') : ''}"><span class="n">${i + 1}</span><span>${esc(q.opts[v])}</span>${R && v === q.ans ? '<span class="tag">✓ правда</span>' : ''}</div>`).join('');
+    case 'reply': return `<div class="who-line">${nm(q.pa)} пишет:</div><div class="bub ${q.pa}">${esc(q.p)}<span class="t">${R ? esc(q.d) : ''}</span></div>
+      <div class="who-line" style="text-align:right;margin-right:6px">что ${G(q.a, 'ответил', 'ответила')} ${nm(q.a)}?</div>` +
+      st.order.map((v, i) => `<div class="optcard ${R ? (v === 0 ? 'good' : 'fade') : ''}"><span class="n">${i + 1}</span><span>${esc(q.opts[v])}</span>${R && v === 0 ? '<span class="tag">✓ так и было</span>' : ''}</div>`).join('');
+    case 'when': return `<div class="who-line">${nm(q.a)} пишет:</div><div class="bub ${q.a}">${esc(q.t)}<span class="t">${R ? esc(q.d) : 'когда?'}</span></div>`;
+    case 'sync': return `<div class="card tape tilt-r" style="text-align:center;margin-top:8px"><div class="mut small">кто из вас…</div><h2 style="font-size:26px;margin-top:6px">${esc(q)}</h2></div>`;
+    case 'stat': return `<div class="card tape tilt-l" style="margin-top:8px"><h2 style="font-size:22px;line-height:1.25">${esc(q.q)}</h2>${q.hint ? `<div class="mut small" style="margin-top:6px">${esc(q.hint)}</div>` : ''}
+      ${R && q.type === 'num' ? `<div style="text-align:center;margin-top:10px" class="pop"><div class="mut small">правильный ответ</div><div class="big-num" id="cnt">0</div></div>` : ''}
+      ${R && q.type === 'who' ? `<div class="answer pop" style="margin-top:10px">Ответ: <span class="${q.ans}">${nm(q.ans)}</span></div>` : ''}</div>`;
+    case 'bot': {
+      const opts = st.flip ? [['A', q.fake, 0], ['B', q.real, 1]] : [['A', q.real, 1], ['B', q.fake, 0]];
+      return `<div class="who-line">${nm(q.pa)} пишет:</div>` + q.ctx.map(c => `<div class="bub ctx ${q.pa}">${esc(c)}</div>`).join('') + `<div class="bub ${q.pa}">${esc(q.p)}<span class="t">${R ? esc(q.d) : ''}</span></div>
+        <div class="who-line" style="text-align:right;margin-right:6px">какой ответ ${P[q.a].gen} настоящий?</div>` +
+        opts.map(([l, t, real]) => `<div class="optcard ${R ? (real ? 'good' : 'fade') : ''}"><span class="n">${l}</span><span>${esc(t)}</span>${R ? `<span class="tag">${real ? '✓ человек' : '🤖 бот'}</span>` : ''}</div>`).join('');
+    }
+    case 'wager': return `<div class="card tape tilt-r" style="text-align:center;margin-top:8px">${stk('p20', 'sm')}<h2 style="font-size:22px;margin-top:6px">Сколько ставишь на последний вопрос?</h2>
+      <div class="mut small" style="margin-top:6px">Угадаешь — получишь ставку. Ошибёшься — потеряешь её. ${NET ? '' : 'Отвернитесь друг от друга, пока ставите.'}</div></div>`;
+    case 'final': return `<div class="card tape tilt-l" style="margin-top:8px"><div class="mut small">самый последний вопрос</div><h2 style="font-size:22px;line-height:1.25;margin-top:4px">${esc(q.q)}</h2></div>` +
+      st.order.map((v, i) => `<div class="optcard ${R ? (v === q.ans ? 'good' : 'fade') : ''}"><span class="n">${i + 1}</span><span>${esc(q.opts[v])}</span>${R && v === q.ans ? '<span class="tag">✓</span>' : ''}</div>`).join('');
+  }
+  return '';
+}
+/* ----- player rows ----- */
+function inputHTML(st, p) {
+  const q = st.q, AK = `<div class="opts"><button class="opt A" data-act="ans" data-p="${p}" data-v="A">Арсений</button><button class="opt K" data-act="ans" data-p="${p}" data-v="K">Катя</button></div>`;
+  const N = n => `<div class="opts ${n === 3 ? 'three' : n === 4 ? 'four' : ''}">${Array.from({ length: n }, (_, i) => `<button class="opt" data-act="ans" data-p="${p}" data-v="${i}">${i + 1}</button>`).join('')}</div>`;
+  switch (st.k) {
+    case 'who': case 'sync': return AK;
+    case 'word': return q.type === 'who' ? AK : N(3);
+    case 'reply': return N(3);
+    case 'final': return N(4);
+    case 'stat': return q.type === 'who' ? AK : `<input class="num" inputmode="numeric" placeholder="твоё число" id="in-${p}"><div class="mini"><button class="opt" data-act="num" data-p="${p}">Зафиксировать</button></div>`;
+    case 'bot': return `<div class="opts"><button class="opt" data-act="ans" data-p="${p}" data-v="A">A</button><button class="opt" data-act="ans" data-p="${p}" data-v="B">B</button></div>`;
+    case 'when': return `<div class="month" id="mv-${p}">${MONTHS[7]}</div><input type="range" min="0" max="15" value="7" id="rg-${p}" data-p="${p}"><div class="mini"><button class="opt" data-act="month" data-p="${p}">Зафиксировать</button></div>`;
+    case 'wager': { const mx = S.score[p]; return mx <= 0 ? `<div class="wait">${stk('p29', 'xs')} очков нет — ставить нечего</div><div class="mini"><button class="opt" data-act="ans" data-p="${p}" data-v="0">Ну ладно</button></div>` :
+      `<div class="month" id="mv-${p}">${Math.ceil(mx / 2)} из ${mx}</div><input type="range" min="0" max="${mx}" value="${Math.ceil(mx / 2)}" id="rg-${p}" data-p="${p}" data-max="${mx}"><div class="mini"><button class="opt" data-act="bet" data-p="${p}" data-v="0">0</button><button class="opt" data-act="bet" data-p="${p}" data-v="${mx}">Всё!</button><button class="opt" data-act="wager" data-p="${p}">Ставлю</button></div>`; }
+  }
+  return '';
+}
+function rows(st) {
+  ['A', 'K'].forEach(p => {
+    const body = document.getElementById('rb-' + p), stEl = document.getElementById('st-' + p), jkEl = document.getElementById('jk-' + p);
+    if (!body) return;
+    const answered = S.ans[p] !== undefined;
+    const state = S.rev ? 'r' : answered ? 'l' : canAct(p) ? 'i' : 'w';
+    if (rowKeys[p] !== state) {
+      rowKeys[p] = state;
+      if (state === 'i') body.innerHTML = inputHTML(st, p);
+      else if (state === 'l') body.innerHTML = `<div class="locked">${stk('p17', 'xs')} ответ принят${NET ? '' : ', не подглядывай'}</div>`;
+      else if (state === 'w') body.innerHTML = `<div class="wait">${stk('p13', 'xs')} ${nm(p)} думает… ${p === 'K' ? '«щя»' : '«щас»'}</div>`;
+      else {
+        const r = S.res, ok = r.ok[p], pts = r.pts[p];
+        const mk = st.k === 'sync' ? (ok ? '=' : '≠') : st.k === 'wager' ? '✓' : ok ? '✓' : '✗';
+        body.innerHTML = `<div class="res ${ok ? 'ok' : 'bad'} pop"><span class="mk">${mk}</span><span>${esc(r.txt[p] || '')}${r.note[p] ? `<span class="note">${esc(r.note[p])}</span>` : ''}</span><span class="pts">${st.k === 'wager' ? '' : (pts > 0 ? '+' + pts : pts < 0 ? pts : '0')}</span></div>`;
+      }
+    }
+    stEl.textContent = S.rev ? '' : answered ? 'готово' : '';
+    // jokers
+    let jh = '';
+    if (jokerOK(st) && !S.rev && !answered && canAct(p)) {
+      const j = S.jk[p], a = S.armed[p];
+      jh = `<button class="jb ${a === 'x2' ? 'on' : ''}" data-act="arm" data-p="${p}" data-j="x2" ${j.x2 <= 0 ? 'disabled' : ''}>×2 · ${j.x2}</button><button class="jb ${a === 'steal' ? 'on' : ''}" data-act="arm" data-p="${p}" data-j="steal" ${j.steal <= 0 ? 'disabled' : ''}>кража · ${j.steal}</button>`;
+    } else if (jokerOK(st) && S.armed[p] && !S.rev) jh = `<span class="jb on">${S.armed[p] === 'x2' ? '×2' : 'кража'}</span>`;
+    if (jkEl.dataset.h !== jh) { jkEl.dataset.h = jh; jkEl.innerHTML = jh; }
+  });
+}
+function afterHTML(st) {
+  const box = document.getElementById('after'); if (!box) return;
+  if (!S.rev) { box.innerHTML = ''; return; }
+  const r = S.res, q = st.q;
+  let head = '';
+  if (st.k === 'who') head = `<div class="answer pop">Это ${G(q.a, 'написал', 'написала')} <span class="${q.a}">${nm(q.a)}</span>, ${esc(q.d)}</div>`;
+  if (st.k === 'when') head = `<div class="answer pop">Правильно: ${esc(q.d)}</div>`;
+  const last = S.i + 1 >= S.plan.length - 1;
+  box.innerHTML = `${head}<div class="host pop">${stk(r.s, 'sm')}<div class="say">${esc(r.line)}</div></div>
+    <div class="foot"><button class="btn" data-act="next">${last ? 'К итогам' : 'Дальше'}</button></div>`;
+  setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+}
+function onReveal(st) {
+  const r = S.res;
+  const any = r.ok.A || r.ok.K;
+  if (st.k === 'wager') sfx.drum();
+  else if (st.k === 'stat' && st.q.type === 'num') { sfx.drum(); const el = document.getElementById('cnt'); if (el) countUp(el, st.q.ans); setTimeout(sfx.win, 600); if (S.ans.A === st.q.ans || S.ans.K === st.q.ans) confetti(90); }
+  else { sfx[any ? 'win' : 'lose'](); haptic(any ? 'ok' : 'bad'); }
+  if (st.k === 'sync' && r.ok.A) confetti(70);
+  else if (r.ok.A && r.ok.K && st.k !== 'wager') confetti(35);
+  if (r.used.A === 'steal' || r.used.K === 'steal') sfx.oink();
+}
+function countUp(el, to) {
+  const t0 = performance.now(), dur = 1100;
+  const f = t => { const k = Math.min(1, (t - t0) / dur); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+/* ----- non-question screens ----- */
+function showRules() {
+  app.innerHTML = `<div class="screen">
+    <div style="text-align:center;margin-top:6px">${stk('p25', 'big')}</div>
+    <h1 class="title-xl" style="text-align:center"><span class="uline">Чат-баттл</span></h1>
+    <div class="card tape tilt-r"><ul class="rules">
+      <li>7 раундов и финальный ва-банк, примерно 25 минут.</li>
+      <li>${NET ? 'Каждый отвечает на своём телефоне.' : 'Один телефон: каждый отвечает в своей полосе. Ответы прячутся, пока не ответят оба.'}</li>
+      <li>У каждого два <b>×2</b> и одна <b>кража</b> на всю игру. Включаешь до ответа. ×2 удваивает очки за вопрос. Кража: если ты прав, а соперник нет — забираешь у него 2 очка.</li>
+      <li>Проигравший покупает шаурму. С креветкой.</li>
+    </ul></div>
+    <div class="foot"><button class="btn" data-act="next">Поехали</button></div></div>`;
+}
+function showRound(st) {
+  const R = ROUNDS[st.r];
+  sfx.drum();
+  const lead = S.score.A === S.score.K ? (S.score.A ? 'Ничья. Пока что.' : '') : `${nm(S.score.A > S.score.K ? 'A' : 'K')} впереди. Но это ненадолго.`;
+  app.innerHTML = `<div class="screen center">
+    ${stk(R.s, 'big')}
+    <div class="hand" style="font-size:26px;color:var(--mut)">${st.r === 8 ? 'финал' : 'раунд ' + st.r + ' из 7'}</div>
+    <h1 class="title-xl"><span class="uline">${R.t}</span></h1>
+    <p style="font-size:17px;line-height:1.45;margin:0">${R.d}</p>
+    <div class="hand" style="font-size:24px">${R.pts}</div>
+    ${st.r > 1 ? `<div class="card" style="width:100%"><div class="answer"><span class="A">${nm('A')}</span> ${S.score.A} : ${S.score.K} <span class="K">${nm('K')}</span></div>${lead ? `<div class="hand mut" style="font-size:20px">${lead}</div>` : ''}</div>` : ''}
+    <div class="foot" style="width:100%"><button class="btn" data-act="next">Погнали</button></div></div>`;
+}
+function showFact(st) {
+  app.innerHTML = `<div class="screen center">
+    ${stk(st.s, 'big')}
+    <div class="hand" style="font-size:26px;color:var(--mut)">передышка. факт из вашего чата</div>
+    <div class="card tape tilt-l"><h2 style="font-size:22px;line-height:1.35">${esc(st.text)}</h2></div>
+    <div class="foot" style="width:100%"><button class="btn" data-act="next">Дальше</button></div></div>`;
+}
+function showEnd() {
+  const a = S.score.A, k = S.score.K, w = a > k ? 'A' : k > a ? 'K' : null;
+  const titles = [];
+  const T = (r, s, t, d) => { const x = S.by[r]; const ww = x.A > x.K ? 'A' : x.K > x.A ? 'K' : null; titles.push({ s, t, who: ww, d: ww ? d(ww) : 'поровну — титул остаётся без хозяина' }); };
+  T(1, 'p10', 'Шерлок переписки', p => `${nm(p)} лучше всех знает, кто что писал`);
+  T(2, 'p06', 'Знаток словечек', p => `${nm(p)} чувствует каждое «щя» и «скок»`);
+  T(3, 'p11', 'Читает мысли', p => `${nm(p)} знает, что ответит второй`);
+  T(4, 'p28', 'Машина времени', p => `${nm(p)} помнит, когда что было`);
+  T(6, 'p20', 'Ходячая статистика', p => `${nm(p)} чувствует цифры`);
+  T(7, 'p08', 'Детектор ботов', p => `${nm(p)} отличает человека от нейросети`);
+  const syncLine = S.sync >= 3 ? `Синхрон ${S.sync} из 4. Вы на одной волне, это даже немного пугает.` : S.sync === 2 ? 'Синхрон 2 из 4. Наполовину одна волна. Нормально.' : `Синхрон ${S.sync} из 4. Вы друг друга вообще знаете?`;
+  const loserLine = w ? pick([
+    `${nm(O(w))}, не расстраивайся. Ты ${G(O(w), 'проиграл', 'проиграла')} человеку, который помнит, кто писал «щя».`,
+    `${nm(O(w))} требует реванша. И правильно делает.`,
+    `${nm(O(w))}, по правилам ты покупаешь шаурму. С креветкой. Без обсуждений.`,
+  ]) : 'Ничья. Шаурму покупаете вскладчину.';
+  sfx.win(); setTimeout(sfx.win, 400); confetti(220);
+  const mx = Math.max(1, ...[1, 2, 3, 4, 5, 6, 7, 8].map(r => Math.max(S.by[r].A, S.by[r].K)));
+  app.innerHTML = `<div class="screen">
+    <div style="text-align:center;margin-top:6px">${stk(w ? 'p15' : 'p02', 'big')}
+      <div class="hand" style="font-size:26px;color:var(--mut)">${w ? 'победитель' : 'итог'}</div>
+      <h1 class="title-xl" style="color:${w ? `var(--${w})` : 'var(--ink)'}"><span class="uline">${w ? nm(w) : 'Ничья'}</span></h1>
+      <div style="font:800 32px Rubik,sans-serif;margin-top:4px"><span style="color:var(--A)">${a}</span> : <span style="color:var(--K)">${k}</span></div></div>
+    <div class="host">${stk(w ? 'p12' : 'p03', 'sm')}<div class="say">${esc(loserLine)}</div></div>
+    <div class="card tape tilt-r"><div class="hand" style="font-size:22px">${esc(syncLine)}</div></div>
+    <div class="card"><div class="bars">${[1, 2, 3, 4, 6, 7, 8].map(r => `<div class="mut small" style="margin-top:4px">${ROUNDS[r].t}</div>${['A', 'K'].map(p => `<div class="bar ${p}"><span>${p === 'A' ? 'А' : 'К'}</span><div class="tr"><i style="width:${Math.max(0, S.by[r][p]) / mx * 100}%"></i></div><span>${S.by[r][p]}</span></div>`).join('')}`).join('')}</div></div>
+    <div class="bars">${titles.map(t => `<div class="title-row">${stk(t.s)}<div><b>${t.t}${t.who ? ` — <span style="color:var(--${t.who})">${nm(t.who)}</span>` : ''}</b><span>${esc(t.d)}</span></div></div>`).join('')}</div>
+    <div class="host">${stk('p19', 'sm')}<div class="say">Спасибо, что играли. 110 457 сообщений — и это только начало.</div></div>
+    <div class="foot">${!NET || NET.host ? '<button class="btn" data-act="again">Реванш (новые вопросы)</button>' : '<div class="hand mut" style="text-align:center;font-size:20px">реванш запускает второй телефон</div>'}
+      <button class="link" data-act="menu">выйти в меню</button></div></div>`;
+}
+
+/* ---------- lobby ---------- */
+function showMode() {
+  S = null; rk = null;
+  const host = ls.get('cb_host'), local = ls.get('cb_local');
+  const canResumeH = host && host.S && host.S.plan[host.S.i].k !== 'end' && Date.now() - host.S.ts < 4 * 3600e3;
+  const canResumeL = local && local.S && local.S.plan[local.S.i].k !== 'end' && Date.now() - local.S.ts < 4 * 3600e3;
+  app.innerHTML = `<div class="screen">
+    <div style="text-align:center;margin-top:4px">${stk('p04', 'big')}</div>
+    <h1 class="title-xl" style="text-align:center"><span class="uline">Чат-баттл</span></h1>
+    <p class="hand" style="text-align:center;font-size:24px;margin:0;color:var(--mut)">110 457 сообщений. 2 игрока. 1 шаурма на кону.</p>
+    <div class="card mode tilt-l" data-act="mode2">${stk('p10')}<div><h3 style="font-size:20px">Два телефона</h3><div class="mut small" style="margin-top:4px">каждый отвечает на своём, можно даже не рядом</div></div></div>
+    <div class="card mode tilt-r" data-act="mode1">${stk('p02')}<div><h3 style="font-size:20px">Один телефон</h3><div class="mut small" style="margin-top:4px">садитесь рядом и не подглядывайте</div></div></div>
+    ${canResumeH ? `<button class="btn ghost" data-act="resumeH">Продолжить игру ${esc(host.code)} (вопрос ${host.S.i})</button>` : ''}
+    ${canResumeL ? `<button class="btn ghost" data-act="resumeL">Продолжить игру на одном телефоне</button>` : ''}
+  </div>`;
+}
+function showTwo(err) {
+  app.innerHTML = `<div class="screen">
+    <div style="text-align:center;margin-top:4px">${stk('p27', 'big')}</div>
+    <h1 style="font-size:30px;text-align:center"><span class="uline">Кто создаёт игру?</span></h1>
+    <p class="mut" style="text-align:center;margin:0">Один создаёт, второй входит по коду.</p>
+    <div class="card tape"><div class="hand" style="font-size:22px;margin-bottom:8px">я создаю, и я —</div>
+      <div class="twocol"><button class="btn blue" data-act="create" data-p="A">Арсений</button><button class="btn orange" data-act="create" data-p="K">Катя</button></div></div>
+    <div class="card"><div class="hand" style="font-size:22px;margin-bottom:8px">у меня есть код</div>
+      <div class="pin" id="code">${[0, 1, 2, 3].map(i => `<input inputmode="numeric" maxlength="1" data-i="${i}">`).join('')}</div>
+      <div class="err" style="text-align:center;margin-top:8px">${err ? esc(err) : ''}</div></div>
+    <div class="foot"><button class="link" data-act="menu">назад</button></div></div>`;
+  pinInputs(document.querySelectorAll('#code input'), c => join(c));
+}
+async function create(p) {
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  me = p;
+  app.innerHTML = `<div class="screen center">${stk('p28', 'big')}<h2>Создаю комнату…</h2></div>`;
+  try { await connect(code, true); } catch (e) { leave(); return showTwo('Не получилось подключиться к серверу. Попробуйте ещё раз или играйте с одного телефона.'); }
+  S = null;
+  showWaiting();
+}
+function showWaiting() {
+  const o = O(me);
+  app.innerHTML = `<div class="screen center">
+    ${stk('p10', 'big')}
+    <div class="hand" style="font-size:24px;color:var(--mut)">код комнаты</div>
+    <div class="code">${NET.code}</div>
+    <p style="font-size:17px;margin:0">Пусть ${nm(o) === 'Катя' ? 'Катя' : 'Арсений'} откроет игру на своём телефоне, выберет «Два телефона» и введёт этот код.</p>
+    <div class="hand" id="pstat" style="font-size:24px">${NET.partner ? `${nm(o)} на месте!` : `ждём ${P[o].gen}…`}</div>
+    <div class="foot" style="width:100%"><button class="btn" id="startbtn" data-act="start" ${NET.partner ? '' : 'disabled'}>Начать игру</button>
+    <button class="link" data-act="menu">отмена</button></div></div>`;
+  NET.onPartner = () => { const b = document.getElementById('startbtn'), t = document.getElementById('pstat'); if (b) b.disabled = false; if (t) t.textContent = `${nm(o)} на месте!`; sfx.oink(); haptic('ok'); };
+}
+async function join(code) {
+  app.innerHTML = `<div class="screen center">${stk('p28', 'big')}<h2>Подключаюсь к ${esc(code)}…</h2></div>`;
+  try { await connect(code, false); } catch (e) { NET = null; return showTwo('Не получилось подключиться к серверу. Проверьте интернет.'); }
+  sendNet({ t: 'hello' });
+  app.innerHTML = `<div class="screen center">${stk('p13', 'big')}<h2>Подключено</h2><p class="hand" style="font-size:24px;color:var(--mut)">ждём, пока второй телефон начнёт игру…</p><div class="foot" style="width:100%"><button class="link" data-act="menu">отмена</button></div></div>`;
+  setTimeout(() => { if (NET && !NET.host && !S && !NET.seen) { leave(); showTwo('Комната не отвечает. Проверьте код — или второй телефон уснул.'); } }, 12000);
+}
+function leave() { if (NET) { try { clearInterval(NET.timer); NET.sb.removeChannel(NET.ch); } catch (e) {} } NET = null; me = null; S = null; rk = null; }
+function pinInputs(ins, done) {
+  ins = [...ins];
+  ins.forEach((inp, i) => {
+    inp.oninput = () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(-1);
+      if (inp.value && i < ins.length - 1) ins[i + 1].focus();
+      const c = ins.map(x => x.value).join('');
+      if (c.length === ins.length) done(c);
+    };
+    inp.onkeydown = e => { if (e.key === 'Backspace' && !inp.value && i > 0) ins[i - 1].focus(); };
+    inp.onpaste = e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, ins.length); if (t.length === ins.length) { e.preventDefault(); t.split('').forEach((c, j) => ins[j].value = c); done(t); } };
+  });
+  ins[0] && ins[0].focus();
+}
+function showPin(err) {
+  app.innerHTML = `<div class="screen center">
+    ${stk('p01', 'big')}
+    <h1 style="font-size:28px"><span class="uline">Только для своих</span></h1>
+    <p style="margin:0;font-size:16px">Введите дату вашего самого первого сообщения<br>в формате ДДММГГ</p>
+    <div class="pin ${err ? 'shake' : ''}">${[0, 1, 2, 3, 4, 5].map(i => `<input inputmode="numeric" maxlength="1" data-i="${i}">`).join('')}</div>
+    <div class="err">${err ? esc(err) : ''}</div></div>`;
+  pinInputs(document.querySelectorAll('.pin input'), tryPin);
+}
+async function tryPin(code) {
+  try {
+    const r = await fetch('/api/data?pin=' + encodeURIComponent(code));
+    if (!r.ok) throw new Error(r.status === 403 ? 'Не та дата. Вы точно вместе переписываетесь?' : 'Сервер приуныл, попробуйте ещё раз');
+    D = await r.json();
+    try { sessionStorage.setItem('pin', code); } catch (e) {}
+    STK.forEach(s => { const im = new Image(); im.src = SB + s + '.webp'; });
+    showMode();
+  } catch (e) { haptic('bad'); showPin(e.message); }
+}
+
+/* ---------- events ---------- */
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, p = b.dataset.p;
+  if (act === 'snd') { soundOn = !soundOn; b.textContent = sndIcon(); try { localStorage.setItem('snd', soundOn ? '1' : '0'); } catch (err) {} return; }
+  if (act === 'mode1') { sfx.tap(); leave(); S = newState(null); push(); return; }
+  if (act === 'mode2') { sfx.tap(); showTwo(); return; }
+  if (act === 'create') { sfx.tap(); create(p); return; }
+  if (act === 'start') { sfx.win(); S = newState(me); push(); return; }
+  if (act === 'menu') { leave(); showMode(); return; }
+  if (act === 'resumeL') { const l = ls.get('cb_local'); leave(); S = l.S; render(true); return; }
+  if (act === 'resumeH') {
+    const h = ls.get('cb_host'); me = h.me;
+    app.innerHTML = `<div class="screen center">${stk('p28', 'big')}<h2>Возвращаю комнату ${esc(h.code)}…</h2></div>`;
+    connect(h.code, true).then(() => { S = h.S; push(); render(true); }).catch(() => showMode());
+    return;
+  }
+  if (!S) return;
+  if (act === 'next') { sfx.tap(); dispatch({ t: 'next' }); return; }
+  if (act === 'again') { dispatch({ t: 'again' }); return; }
+  if (act === 'arm') { sfx.tap(); haptic('tap'); dispatch({ t: 'arm', p, j: b.dataset.j, on: S.armed[p] !== b.dataset.j }); return; }
+  if (act === 'ans') { sfx.lock(); haptic('tap'); dispatch({ t: 'ans', p, v: S.plan[S.i].k === 'wager' ? +b.dataset.v : (/^\d$/.test(b.dataset.v) && !['bot'].includes(S.plan[S.i].k) ? +b.dataset.v : b.dataset.v) }); return; }
+  if (act === 'month') { const rg = document.getElementById('rg-' + p); sfx.lock(); haptic('tap'); dispatch({ t: 'ans', p, v: +rg.value }); return; }
+  if (act === 'num') { const inp = document.getElementById('in-' + p); const v = (inp.value || '').replace(/\D/g, ''); if (!v) { inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400); return; } sfx.lock(); haptic('tap'); dispatch({ t: 'ans', p, v: +v }); return; }
+  if (act === 'bet') { const rg = document.getElementById('rg-' + p); rg.value = b.dataset.v; rg.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  if (act === 'wager') { const rg = document.getElementById('rg-' + p); sfx.lock(); haptic('tap'); dispatch({ t: 'ans', p, v: +rg.value }); return; }
+});
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.type === 'range' && S) {
+    const p = t.dataset.p, el = document.getElementById('mv-' + p);
+    if (el) el.textContent = S.plan[S.i].k === 'wager' ? `${t.value} из ${t.dataset.max}` : MONTHS[t.value];
+    sfx.tap();
+  }
+  if (t.classList.contains('num')) t.value = t.value.replace(/\D/g, '').slice(0, 7);
+});
+
+/* ---------- confetti ---------- */
+const cv = document.getElementById('fx'), cx = cv.getContext('2d'); let parts = [], raf = null;
+function fit() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', fit); fit();
+function confetti(n) {
+  const cols = ['#F4A6B7', '#E0788F', '#4E86D6', '#EE8746', '#F7D670', '#4E9E57'];
+  for (let i = 0; i < n; i++) parts.push({ x: Math.random() * cv.width, y: -20 * devicePixelRatio - Math.random() * cv.height * .3, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4, r: (5 + Math.random() * 6) * devicePixelRatio, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: pick(cols) });
+  if (!raf) loop();
+}
+function loop() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts.forEach(p => { p.x += p.vx; p.y += p.vy * devicePixelRatio; p.vy += .05; p.a += p.va; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cx.restore(); });
+  parts = parts.filter(p => p.y < cv.height + 40);
+  raf = parts.length ? requestAnimationFrame(loop) : (cx.clearRect(0, 0, cv.width, cv.height), null);
+}
+
+/* ---------- boot ---------- */
+window.__cb = { get S() { return S; }, get me() { return me; }, dispatch: x => dispatch(x), get NET() { return NET; } };
+let saved = null; try { saved = sessionStorage.getItem('pin'); } catch (e) {}
+if (saved) tryPin(saved); else showPin();
+})();
+</script>
+</body>
+</html>

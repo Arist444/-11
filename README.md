@@ -1,3 +1,3 @@
-# Pig stickers
+# Chat battle
 
-Animated stickers for a private two-player game.
+A private two-player game. Stickers in s/, game page in game/. Questions are encrypted; the key lives only on the server.
